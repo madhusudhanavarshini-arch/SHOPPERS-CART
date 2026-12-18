@@ -1,0 +1,1130 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHOPPER'S CART | Admin Dashboard</title>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f3efff;
+    color: #30264a;
+}
+header {
+    background: linear-gradient(120deg,#5636a5,#9878df);
+    color: white;
+    padding: 28px;
+    text-align: center;
+}
+header h1 {
+    margin: 0;
+    letter-spacing: 2px;
+}
+header p {
+    margin-bottom: 0;
+}
+main {
+    max-width: 1350px;
+    margin: auto;
+    padding: 22px;
+}
+.card {
+    background: white;
+    padding: 24px;
+    border-radius: 18px;
+    margin-bottom: 20px;
+    box-shadow: 0 5px 20px #5636a512;
+}
+.login {
+    max-width: 430px;
+    margin: 45px auto;
+    text-align: center;
+}
+input {
+    width: 100%;
+    padding: 14px;
+    margin: 8px 0;
+    border: 1px solid #d8ccef;
+    border-radius: 10px;
+    font-size: 15px;
+}
+button {
+    background: #7048c5;
+    color: white;
+    border: none;
+    padding: 13px 20px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: bold;
+    margin: 5px 2px;
+}
+button:hover {
+    background: #5636a5;
+}
+button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+.login button {
+    width: 100%;
+}
+.logout {
+    background: #c94465;
+}
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(210px,1fr));
+    gap: 18px;
+    margin-bottom: 22px;
+}
+.stat {
+    background: white;
+    padding: 25px;
+    border-radius: 17px;
+    border-left: 5px solid #9878df;
+    box-shadow: 0 5px 20px #5636a512;
+}
+.stat h2 {
+    font-size: 30px;
+    color: #7048c5;
+    margin: 12px 0;
+}
+.stat p {
+    color: #776a91;
+}
+.hidden {
+    display: none !important;
+}
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+.table-wrap {
+    overflow-x: auto;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+th {
+    background: #ede5ff;
+    color: #5636a5;
+    text-align: left;
+}
+th, td {
+    padding: 13px;
+    border-bottom: 1px solid #eee8f8;
+}
+tr:hover td {
+    background: #faf7ff;
+}
+.bar {
+    height: 14px;
+    background: #eae1fa;
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 8px 0 20px;
+}
+.fill {
+    height: 100%;
+    background: linear-gradient(90deg,#7048c5,#b59be9);
+    border-radius: 10px;
+}
+.message {
+    color: #b82d50;
+    overflow-wrap: anywhere;
+}
+.notice {
+    background: #f5efff;
+    padding: 14px;
+    border-radius: 10px;
+    font-size: 14px;
+}
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #776a91;
+    font-size: 13px;
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+
+<body>
+
+<header>
+    <h1>🛒 SHOPPER'S CART</h1>
+    <p>Intelligent Shopping | Admin Management Portal</p>
+</header>
+
+<main>
+
+<section id="loginSection" class="card login">
+    <h1>🔐 Admin Login</h1>
+    <p>Welcome back, Administrator!</p>
+    <p>Sign in to manage your smart shopping system.</p>
+
+    <form id="loginForm">
+        <input type="email" id="email"
+        placeholder="Admin Email Address" required>
+
+        <input type="password" id="password"
+        placeholder="Admin Password" required>
+
+        <button type="submit" id="loginButton">
+            Login to Dashboard
+        </button>
+    </form>
+
+    <p id="loginMessage" class="message"></p>
+    <div class="notice">
+        Authorised administrators only.
+    </div>
+</section>
+
+<section id="dashboard" class="hidden">
+
+    <div class="card toolbar">
+        <div>
+            <h2>Welcome, Administrator! 👋</h2>
+            <p id="adminEmail"></p>
+            <small id="lastUpdated"></small>
+        </div>
+        <div>
+            <button id="refreshButton" onclick="loadData()">
+                🔄 Refresh
+            </button>
+            <button onclick="exportCSV()">
+                📥 Download Report
+            </button>
+            <button class="logout" onclick="logout()">
+                Logout
+            </button>
+        </div>
+    </div>
+
+    <p id="dashboardMessage" class="message"></p>
+
+    <div class="grid">
+        <div class="stat">
+            👥 Total Customers
+            <h2 id="customerCount">0</h2>
+            <p>Registered shoppers</p>
+        </div>
+
+        <div class="stat">
+            🛍️ Total Purchases
+            <h2 id="purchaseCount">0</h2>
+            <p>Recorded transactions</p>
+        </div>
+
+        <div class="stat">
+            💰 Total Demo Sales
+            <h2 id="totalSales">₹0</h2>
+            <p>Simulated transaction value</p>
+        </div>
+
+        <div class="stat">
+            📦 Products Sold
+            <h2 id="productsSold">0</h2>
+            <p>Total product quantity</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>📊 Product Sales Analytics</h2>
+        <div id="productAnalytics"></div>
+    </div>
+
+    <div class="card">
+        <h2>💳 Budget Analytics</h2>
+        <div class="grid">
+            <div class="stat">
+                Average Shopping Budget
+                <h2 id="averageBudget">₹0</h2>
+            </div>
+            <div class="stat">
+                Average Purchase Amount
+                <h2 id="averagePurchase">₹0</h2>
+            </div>
+            <div class="stat">
+                Total Remaining Budget
+                <h2 id="totalRemaining">₹0</h2>
+            </div>
+        </div>
+    </div>
+<!-- TEMPERATURE ANALYTICS -->
+<div class="card">
+
+    <h2>🌡️ Smart Temperature Analytics</h2>
+
+    <div class="grid">
+
+        <div class="stat">
+            Latest Cart Temperature
+            <h2 id="latestTemperature">--°C</h2>
+        </div>
+
+        <div class="stat">
+            Average Temperature
+            <h2 id="averageTemperature">--°C</h2>
+        </div>
+
+        <div class="stat">
+            Highest Temperature
+            <h2 id="highestTemperature">--°C</h2>
+        </div>
+
+        <div class="stat">
+            High Temperature Alerts
+            <h2 id="highTemperatureAlerts">0</h2>
+        </div>
+
+        <div class="stat">
+            Normal Temperature Readings
+            <h2 id="normalTemperatureReadings">0</h2>
+        </div>
+
+        <div class="stat">
+            Total Temperature Readings
+            <h2 id="totalTemperatureReadings">0</h2>
+        </div>
+
+    </div>
+
+    <p>Warning Threshold: 35°C</p>
+
+    <p>Sensor: LM35 | Simulation Mode</p>
+<!-- TEMPERATURE GRAPHS -->
+
+<div class="card" style="margin:20px 0;">
+
+    <h3>📈 Temperature Trend Analysis</h3>
+
+    <div style="position:relative;height:300px;">
+        <canvas id="temperatureTrendChart"></canvas>
+    </div>
+
+</div>
+
+<div class="card" style="margin:20px 0;">
+
+    <h3>📊 Temperature Status Distribution</h3>
+
+    <div style="position:relative;height:280px;">
+        <canvas id="temperatureStatusChart"></canvas>
+    </div>
+
+</div>
+
+<!-- END TEMPERATURE GRAPHS -->
+    <h3>Temperature Monitoring History</h3>
+
+    <div id="temperatureHistory"></div>
+
+</div>
+<!-- END TEMPERATURE ANALYTICS -->
+    <div class="card">
+        <h2>👥 Registered Customers</h2>
+
+        <input id="customerSearch"
+        placeholder="Search by customer name or contact number..."
+        oninput="renderCustomers()">
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Sl.No</th>
+                        <th>Customer Name</th>
+                        <th>Contact Number</th>
+                        <th>Customer ID</th>
+                        <th>Last Verified</th>
+                    </tr>
+                </thead>
+                <tbody id="customerTable"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>🧾 Purchase History</h2>
+
+        <input id="purchaseSearch"
+        placeholder="Search customer, product or purchase ID..."
+        oninput="renderPurchases()">
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Purchase ID</th>
+                        <th>Customer</th>
+                        <th>Contact</th>
+                        <th>Products</th>
+                        <th>Budget</th>
+                        <th>Total</th>
+                        <th>Remaining</th>
+                        <th>Payment Status</th>
+                        <th>Date & Time</th>
+                    </tr>
+                </thead>
+                <tbody id="purchaseTable"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="notice">
+        Academic prototype: All payment transactions
+        are simulated. No real money is collected.
+    </div>
+
+</section>
+
+</main>
+
+<footer>
+    SHOPPER'S CART © 2026<br>
+    IoT-Based Smart Shopping Cart Management System
+</footer>
+
+<script>
+
+firebase.initializeApp({
+apiKey: "AIzaSyBzF6C28Of0C96UcMqBy4S6-8NmCYQPFGs",
+    authDomain: "shoppers-cart-ca7af.firebaseapp.com",
+    projectId: "shoppers-cart-ca7af",
+    appId: "1:62734902845:web:e9601372a97ee76fe0ac54"
+}, "adminApp");
+
+const adminApp = firebase.app("adminApp");
+const auth = adminApp.auth();
+const db = adminApp.firestore();
+
+const ADMIN_UID = "T1vKjL5ITvRb8aF6uhA3WOg9ams2";
+
+let customers = [];
+let purchases = [];
+let loading = false;
+
+const el = id => document.getElementById(id);
+
+function money(value) {
+    return "₹" + (Number(value) || 0).toFixed(2);
+}
+
+function formatDate(value) {
+    if (!value) return "-";
+
+    const date = typeof value.toDate === "function"
+        ? value.toDate()
+        : new Date(value);
+
+    return isNaN(date.getTime())
+        ? String(value)
+        : date.toLocaleString("en-IN");
+}
+
+function itemsOf(purchase) {
+    if (Array.isArray(purchase.items)) {
+        return purchase.items;
+    }
+
+    if (purchase.items &&
+        typeof purchase.items === "object") {
+        return Object.values(purchase.items);
+    }
+
+    return [];
+}
+
+function productName(item) {
+    return item.name || item.productName ||
+           item.product || "Unknown Product";
+}
+
+function quantity(item) {
+    return Number(item.quantity ?? item.qty ?? 1) || 0;
+}
+
+function productList(purchase) {
+    return itemsOf(purchase).map(item =>
+        productName(item) + " × " + quantity(item)
+    ).join(", ");
+}
+
+function addRow(table, values) {
+    const row = document.createElement("tr");
+
+    values.forEach(value => {
+        const cell = document.createElement("td");
+        cell.textContent = value ?? "-";
+        row.appendChild(cell);
+    });
+
+    table.appendChild(row);
+}
+
+function isAdmin() {
+    return auth.currentUser &&
+           auth.currentUser.uid === ADMIN_UID;
+}
+
+el("loginForm").addEventListener("submit", async event => {
+
+    event.preventDefault();
+
+    const email = el("email").value.trim();
+    const password = el("password").value;
+
+    el("loginButton").disabled = true;
+    el("loginMessage").textContent = "Signing in...";
+
+    try {
+
+        await auth.setPersistence(
+            firebase.auth.Auth.Persistence.SESSION
+        );
+
+        const result = await auth.signInWithEmailAndPassword(
+            email, password
+        );
+
+        if (result.user.uid !== ADMIN_UID) {
+            await auth.signOut();
+            throw new Error("Access denied. Admin account required.");
+        }
+
+        el("password").value = "";
+        el("loginMessage").textContent = "";
+
+    } catch (error) {
+
+        el("loginMessage").textContent = error.message;
+
+    } finally {
+
+        el("loginButton").disabled = false;
+    }
+});
+
+auth.onAuthStateChanged(async user => {
+
+    if (user && user.uid === ADMIN_UID) {
+
+        el("loginSection").classList.add("hidden");
+        el("dashboard").classList.remove("hidden");
+        el("adminEmail").textContent = user.email;
+
+        await loadData();
+await loadTemperatureAnalytics();
+    } else {
+
+        el("dashboard").classList.add("hidden");
+        el("loginSection").classList.remove("hidden");
+
+        customers = [];
+        purchases = [];
+
+        el("customerTable").replaceChildren();
+        el("purchaseTable").replaceChildren();
+        el("productAnalytics").replaceChildren();
+
+        updateStats();
+
+        if (user) await auth.signOut();
+    }
+});
+
+async function loadData() {
+
+    if (!isAdmin() || loading) return;
+
+    loading = true;
+    el("refreshButton").disabled = true;
+    el("dashboardMessage").textContent =
+        "Loading data from Firebase...";
+
+    try {
+
+        const snapshot = await db.collection("customers").get();
+
+        const newCustomers = [];
+        const newPurchases = [];
+
+        for (const doc of snapshot.docs) {
+
+            const customer = doc.data();
+
+            newCustomers.push({
+                ...customer,
+                id: doc.id
+            });
+
+            const purchaseSnapshot = await doc.ref
+                .collection("purchases").get();
+
+            purchaseSnapshot.forEach(purchaseDoc => {
+
+                const purchase = purchaseDoc.data();
+
+                newPurchases.push({
+                    ...purchase,
+                    purchaseId: purchase.purchaseId || purchaseDoc.id,
+                    customerName: purchase.customerName || customer.name,
+                    phone: purchase.phone || customer.phone
+                });
+            });
+        }
+
+        if (!isAdmin()) return;
+
+        customers = newCustomers;
+        purchases = newPurchases;
+
+        purchases.sort((a,b) => {
+
+            function timestamp(p) {
+                const value = p.savedAt || p.purchaseDate;
+                if (!value) return 0;
+
+                return typeof value.toMillis === "function"
+                    ? value.toMillis()
+                    : new Date(value).getTime() || 0;
+            }
+
+            return timestamp(b) - timestamp(a);
+        });
+
+        updateStats();
+        renderCustomers();
+        renderPurchases();
+        renderAnalytics();
+
+        el("lastUpdated").textContent =
+            "Last updated: " + new Date().toLocaleString("en-IN");
+
+        el("dashboardMessage").textContent = "";
+
+    } catch (error) {
+
+        el("dashboardMessage").textContent =
+            "Unable to load data: " + error.message;
+
+    } finally {
+
+        loading = false;
+        el("refreshButton").disabled = false;
+    }
+}
+
+function updateStats() {
+
+    let sales = 0;
+    let totalQuantity = 0;
+    let budgets = 0;
+    let remaining = 0;
+
+    purchases.forEach(purchase => {
+
+        sales += Number(purchase.totalAmount) || 0;
+        budgets += Number(purchase.shoppingBudget) || 0;
+        remaining += Number(purchase.remainingBudget) || 0;
+
+        itemsOf(purchase).forEach(item => {
+            totalQuantity += quantity(item);
+        });
+    });
+
+    el("customerCount").textContent = customers.length;
+    el("purchaseCount").textContent = purchases.length;
+    el("totalSales").textContent = money(sales);
+    el("productsSold").textContent = totalQuantity;
+
+    el("averageBudget").textContent =
+        money(purchases.length ? budgets / purchases.length : 0);
+
+    el("averagePurchase").textContent =
+        money(purchases.length ? sales / purchases.length : 0);
+
+    el("totalRemaining").textContent = money(remaining);
+}
+
+function renderCustomers() {
+
+    const search = el("customerSearch").value.toLowerCase();
+    const table = el("customerTable");
+
+    table.replaceChildren();
+
+    const filtered = customers.filter(customer =>
+        [customer.name, customer.phone, customer.id]
+        .join(" ").toLowerCase().includes(search)
+    );
+
+    filtered.forEach((customer,index) => {
+
+        addRow(table, [
+            index + 1,
+            customer.name,
+            customer.phone,
+            customer.customerId || customer.id,
+            formatDate(customer.lastVerifiedAt)
+        ]);
+    });
+
+    if (!filtered.length) {
+        addRow(table, ["No matching customers"]);
+    }
+}
+
+function renderPurchases() {
+
+    const search = el("purchaseSearch").value.toLowerCase();
+    const table = el("purchaseTable");
+
+    table.replaceChildren();
+
+    const filtered = purchases.filter(purchase =>
+        [
+            purchase.purchaseId,
+            purchase.customerName,
+            purchase.phone,
+            productList(purchase)
+        ].join(" ").toLowerCase().includes(search)
+    );
+
+    filtered.forEach(purchase => {
+
+        addRow(table, [
+            purchase.purchaseId,
+            purchase.customerName,
+            purchase.phone,
+            productList(purchase),
+            money(purchase.shoppingBudget),
+            money(purchase.totalAmount),
+            money(purchase.remainingBudget),
+            purchase.paymentStatus === "DEMO_SUCCESS"
+                ? "Demo Successful"
+                : purchase.paymentStatus || "Not recorded",
+            formatDate(purchase.savedAt || purchase.purchaseDate)
+        ]);
+    });
+
+    if (!filtered.length) {
+        addRow(table, ["No matching purchases"]);
+    }
+}
+
+function renderAnalytics() {
+
+    const counts = new Map();
+
+    purchases.forEach(purchase => {
+
+        itemsOf(purchase).forEach(item => {
+
+            const name = productName(item);
+
+            counts.set(
+                name,
+                (counts.get(name) || 0) + quantity(item)
+            );
+        });
+    });
+
+    const sorted = [...counts.entries()]
+        .sort((a,b) => b[1] - a[1]);
+
+    const container = el("productAnalytics");
+
+    container.replaceChildren();
+
+    if (!sorted.length) {
+        container.textContent = "No product sales recorded yet.";
+        return;
+    }
+
+    const max = Math.max(1, sorted[0][1]);
+
+    sorted.forEach(([name,count]) => {
+
+        const label = document.createElement("strong");
+        label.textContent = name + " — " + count + " units";
+
+        const bar = document.createElement("div");
+        bar.className = "bar";
+
+        const fill = document.createElement("div");
+        fill.className = "fill";
+        fill.style.width =
+            Math.max(0, Math.min(100,count / max * 100)) + "%";
+
+        bar.appendChild(fill);
+        container.append(label,bar);
+    });
+}
+
+function exportCSV() {
+
+    if (!isAdmin()) return;
+
+    if (!purchases.length) {
+        alert("No purchase records available.");
+        return;
+    }
+
+    const rows = [[
+        "Purchase ID",
+        "Customer Name",
+        "Phone",
+        "Products",
+        "Budget",
+        "Total",
+        "Remaining Budget",
+        "Payment Status",
+        "Purchase Date"
+    ]];
+
+    purchases.forEach(purchase => {
+
+        rows.push([
+            purchase.purchaseId,
+            purchase.customerName,
+            purchase.phone,
+            productList(purchase),
+            purchase.shoppingBudget,
+            purchase.totalAmount,
+            purchase.remainingBudget,
+            purchase.paymentStatus || "Not recorded",
+            formatDate(purchase.savedAt || purchase.purchaseDate)
+        ]);
+    });
+
+    function csvCell(value) {
+
+        let text = String(value ?? "");
+
+        if (/^[\s]*[=+\-@]/.test(text) ||
+            /^[\t\r\n]/.test(text)) {
+            text = "'" + text;
+        }
+
+        return '"' + text.replace(/"/g,'""') + '"';
+    }
+
+    const csv = rows.map(row =>
+        row.map(csvCell).join(",")
+    ).join("\r\n");
+
+    const blob = new Blob(
+        ["\uFEFF",csv],
+        {type:"text/csv;charset=utf-8;"}
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "Shoppers_Cart_Purchase_Report.csv";
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url),1000);
+}
+
+async function logout() {
+
+    try {
+        await auth.signOut();
+        el("email").value = "";
+        el("password").value = "";
+    } catch (error) {
+        el("dashboardMessage").textContent = error.message;
+    }
+}
+// SMART TEMPERATURE ANALYTICS
+
+async function loadTemperatureAnalytics() {
+
+    const history = document.getElementById("temperatureHistory");
+
+    try {
+
+const snapshot = await db
+            .collection("temperatureReadings")
+            .orderBy("recordedAt", "desc")
+            .get();
+
+        const readings = snapshot.docs.map(doc => doc.data());
+renderTemperatureCharts(readings);
+        const total = readings.length;
+
+        document.getElementById("totalTemperatureReadings")
+            .textContent = total;
+
+        if (total === 0) {
+            history.textContent = "No temperature readings available.";
+            return;
+        }
+
+        const latest = readings[0].temperature;
+
+        const average = readings.reduce(
+            (sum, item) => sum + item.temperature, 0
+        ) / total;
+
+        const highest = Math.max(
+            ...readings.map(item => item.temperature)
+        );
+
+        const high = readings.filter(
+            item => item.temperature >= 35
+        ).length;
+
+        const normal = total - high;
+
+        document.getElementById("latestTemperature")
+            .textContent = latest.toFixed(1) + "°C";
+
+        document.getElementById("averageTemperature")
+            .textContent = average.toFixed(1) + "°C";
+
+        document.getElementById("highestTemperature")
+            .textContent = highest.toFixed(1) + "°C";
+
+        document.getElementById("highTemperatureAlerts")
+            .textContent = high;
+
+        document.getElementById("normalTemperatureReadings")
+            .textContent = normal;
+
+        document.getElementById("latestTemperature")
+            .style.color = latest >= 35 ? "#c0392b" : "green";
+
+        document.getElementById("highTemperatureAlerts")
+            .style.color = "#c0392b";
+
+        document.getElementById("normalTemperatureReadings")
+            .style.color = "green";
+
+        history.innerHTML = `
+            <table style="width:100%;border-collapse:collapse;">
+                <thead>
+                    <tr>
+                        <th>Cart ID</th>
+                        <th>Temperature</th>
+                        <th>Status</th>
+                        <th>Sensor</th>
+                        <th>Mode</th>
+                        <th>Date & Time</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        `;
+
+        const tbody = history.querySelector("tbody");
+
+        readings.forEach(item => {
+
+            const date = item.recordedAt
+                ? item.recordedAt.toDate().toLocaleString("en-IN")
+                : "Not available";
+
+            const row = tbody.insertRow();
+
+            const values = [
+                item.cartId,
+                item.temperature.toFixed(1) + "°C",
+                item.status,
+                item.sensor,
+                item.mode,
+                date
+            ];
+
+            values.forEach((value, index) => {
+
+                const cell = row.insertCell();
+
+                cell.textContent = value;
+                cell.style.padding = "12px";
+                cell.style.borderBottom = "1px solid #ddd";
+
+                if (index === 2) {
+                    cell.style.color =
+                        item.status === "HIGH" ? "red" : "green";
+
+                    cell.style.fontWeight = "bold";
+                }
+
+            });
+
+        });
+
+    } catch (error) {
+
+        console.error("Temperature analytics error:", error);
+
+        history.textContent =
+            "Unable to load temperature readings: " + error.message;
+
+    }
+
+}
+// TEMPERATURE GRAPH GENERATION
+
+let temperatureTrendGraph = null;
+let temperatureStatusGraph = null;
+
+function renderTemperatureCharts(readings) {
+
+    if (typeof Chart === "undefined") {
+        console.error("Chart.js library not loaded");
+        return;
+    }
+
+    const sorted = [...readings].sort((a, b) =>
+        (a.recordedAt?.seconds || 0) -
+        (b.recordedAt?.seconds || 0)
+    );
+
+    const labels = sorted.map(item =>
+        item.recordedAt?.toDate
+            ? item.recordedAt.toDate().toLocaleString("en-IN")
+            : "Unknown"
+    );
+
+    const temperatures = sorted.map(item =>
+        Number(item.temperature)
+    );
+
+    const normal = sorted.filter(item =>
+        item.status === "NORMAL"
+    ).length;
+
+    const high = sorted.filter(item =>
+        item.status === "HIGH"
+    ).length;
+
+    if (temperatureTrendGraph) {
+        temperatureTrendGraph.destroy();
+    }
+
+    if (temperatureStatusGraph) {
+        temperatureStatusGraph.destroy();
+    }
+
+    // TEMPERATURE TREND LINE GRAPH
+
+    temperatureTrendGraph = new Chart(
+        document.getElementById("temperatureTrendChart"),
+        {
+            type: "line",
+
+            data: {
+                labels: labels,
+
+                datasets: [
+                    {
+                        label: "Cart Temperature (°C)",
+                        data: temperatures,
+                        borderColor: "#7048c5",
+                        backgroundColor: "rgba(112,72,197,0.12)",
+                        borderWidth: 3,
+                        tension: 0.3,
+                        fill: true,
+                        pointRadius: 5,
+                        pointBackgroundColor: temperatures.map(t =>
+                            t >= 35 ? "#dc2626" : "#16a34a"
+                        )
+                    },
+                    {
+                        label: "Warning Threshold (35°C)",
+                        data: temperatures.map(() => 35),
+                        borderColor: "#dc2626",
+                        borderDash: [6, 6],
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        fill: false
+                    }
+                ]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                scales: {
+                    y: {
+                        suggestedMin: 15,
+                        suggestedMax: 50,
+
+                        title: {
+                            display: true,
+                            text: "Temperature (°C)"
+                        }
+                    }
+                }
+            }
+        }
+    );
+
+    // TEMPERATURE STATUS DOUGHNUT GRAPH
+
+    temperatureStatusGraph = new Chart(
+        document.getElementById("temperatureStatusChart"),
+        {
+            type: "doughnut",
+
+            data: {
+                labels: [
+                    "Normal Temperature",
+                    "High Temperature"
+                ],
+
+                datasets: [{
+                    data: [normal, high],
+                    backgroundColor: [
+                        "#16a34a",
+                        "#dc2626"
+                    ],
+                    borderColor: "#ffffff",
+                    borderWidth: 3
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: "65%",
+
+                plugins: {
+                    legend: {
+                        position: "bottom"
+                    }
+                }
+            }
+        }
+    );
+}
+</script>
+
+</body>
+</html>

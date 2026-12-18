@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHOPPER'S CART - Smart Shopping</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3efff;color:#30264a}
+header{background:linear-gradient(120deg,#5636a5,#9878df);color:white;text-align:center;padding:25px 15px}
+header h1{margin:0;font-size:30px}
+header p{margin-bottom:0}
+main{max-width:1000px;margin:25px auto;padding:15px}
+.card{background:white;padding:25px;border-radius:17px;box-shadow:0 5px 20px #35215b15;margin-bottom:20px}
+h2{color:#6745b5;margin-top:0}
+input{width:100%;padding:13px;border:1px solid #d5c9f3;border-radius:9px;margin:8px 0 17px;font-size:16px}
+button{border:none;border-radius:9px;padding:12px 17px;background:#704fc1;color:white;font-size:14px;cursor:pointer;margin:5px}
+button:hover{background:#50349b}
+.secondary{background:#e9e1fa;color:#51378c}
+.success{background:#248c67}
+.danger{background:#d94c69}
+.hidden{display:none!important}
+.steps{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:20px}
+.step{background:#e5ddf8;padding:9px 12px;border-radius:20px;font-size:12px}
+.step.active{background:#704fc1;color:white}
+.product{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 5px;border-bottom:1px solid #eee}
+.product button{margin:0}
+.product small{color:#82759d}
+.cartrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 5px;border-bottom:1px solid #eee}
+.total{font-size:24px;font-weight:bold;color:#6745b5;margin:20px 0}
+.notice{background:#fff2d7;color:#875900;padding:15px;border-radius:10px;margin:15px 0}
+.alert{background:#ffe3e9;color:#a51e42;padding:15px;border-radius:10px;margin:15px 0}
+.good{background:#e1f7eb;color:#176a45;padding:15px;border-radius:10px;margin:15px 0}
+.bill{border:2px dashed #9878df;padding:20px;border-radius:12px}
+.bill h2{text-align:center}
+.bill table{width:100%;border-collapse:collapse;margin:15px 0}
+.bill td,.bill th{text-align:left;padding:9px 5px;border-bottom:1px solid #ddd}
+.bill th{color:#6745b5}
+footer{text-align:center;color:#8879a8;padding:20px}
+.top-controls{text-align:right;margin-bottom:12px}
+.otp-display{text-align:center;font-size:30px;font-weight:bold;letter-spacing:8px;color:#6745b5;background:#f3efff;padding:15px;border-radius:10px;margin:10px 0}
+@media(max-width:600px){.product,.cartrow{flex-wrap:wrap}.card{padding:17px}.bill{padding:10px}}
+@media print{
+body{background:white}
+header,footer,.steps,.no-print{display:none!important}
+main{margin:0;padding:0}
+.card{box-shadow:none;border:none;padding:0}
+#billSection{display:block!important}
+#billContent{border:none}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>🛒 SHOPPER'S CART</h1>
+<p>Smart Shopping System</p>
+<p>Automated Billing | Budget Management | RFID Product Scanning</p>
+</header>
+
+<main>
+
+<div class="top-controls no-print">
+<button class="secondary" onclick="toggleSound()" id="soundButton">🔊 Sound ON</button>
+</div>
+
+<div class="steps no-print">
+<div class="step active">1. Welcome</div>
+<div class="step">2. Customer</div>
+<div class="step">3. Budget</div>
+<div class="step">4. Scanning</div>
+<div class="step">5. Cart</div>
+<div class="step">6. Billing</div>
+</div>
+
+<!-- WELCOME -->
+<section class="card" id="welcome">
+<h2>Welcome to SHOPPER'S CART!</h2>
+<h3>Your Smart Shopping Assistant</h3>
+<p>Shop smarter with automatic product scanning, real-time billing and intelligent budget monitoring.</p>
+<p>Start your shopping journey today!</p>
+<button onclick="show('customer',2)">Start Shopping →</button>
+</section>
+
+<!-- CUSTOMER REGISTRATION AND OTP -->
+<section class="card hidden" id="customer">
+<h2>👤 Customer Registration</h2>
+
+<label>Customer Name</label>
+<input type="text" id="customerName" placeholder="Enter your full name" autocomplete="name">
+
+<label>Contact Number</label>
+<input type="tel" id="customerPhone" maxlength="16" placeholder="Enter test number with country code" inputmode="tel">
+
+<p><small>Firebase test mode: use +16505551234. No SMS is sent.</small></p>
+<button onclick="generateOTP()">📩 Request Test OTP</button>
+<div id="recaptcha-container"></div>
+
+<div id="otpArea" class="hidden">
+<div class="notice">
+<b>Firebase Test OTP Verification</b>
+<p>Enter the six-digit test code configured in Firebase. No SMS is sent.</p>
+</div>
+
+<label>Enter 6-Digit OTP</label>
+<input type="text" id="otpInput" maxlength="6" placeholder="Enter OTP" inputmode="numeric">
+
+<button class="success" onclick="verifyOTP()">Verify OTP ✓</button>
+<button class="secondary" onclick="generateOTP()">Resend OTP</button>
+
+<div id="otpMessage"></div>
+</div>
+</section>
+
+<!-- BUDGET -->
+<section class="card hidden" id="budget">
+<h2>💰 Set Your Shopping Budget</h2>
+<p>Enter your maximum shopping budget.</p>
+<label>Shopping Budget (₹)</label>
+<input type="number" id="budgetInput" min="1" placeholder="Example: 500">
+<button onclick="saveBudget()">Confirm Budget →</button>
+</section>
+
+<!-- PRODUCTS -->
+<section class="card hidden" id="products">
+<h2>📡 Product Scanning</h2>
+<p>Select Scan Product to simulate an RFID scan. Each scan automatically adds one item to your cart.</p>
+<div id="productList"></div>
+<div class="notice">RFID Demonstration Mode: Product scanning is simulated in this software dashboard.</div>
+<button class="secondary" onclick="showCart()">View Shopping Cart →</button>
+</section>
+
+<!-- CART -->
+<section class="card hidden" id="cart">
+<h2>🛒 Your Shopping Cart</h2>
+<div id="cartItems"></div>
+<div class="total" id="cartTotal">Total: ₹0</div>
+<div id="cartBudgetStatus"></div>
+
+<!-- TEMPERATURE MONITORING -->
+<div style="background:#f3efff;
+padding:20px;
+border-radius:15px;
+margin:20px 0;
+border-left:5px solid #9878df;">
+
+<h3>🌡️ Smart Temperature Monitoring</h3>
+
+<p>Current Cart Temperature</p>
+
+<h1 id="cartTemperature"
+style="color:#7048c5;font-size:36px;">
+27.0°C
+</h1>
+
+<p id="temperatureStatus"
+style="color:green;font-weight:bold;">
+✓ Below warning threshold
+</p>
+
+<p>Temperature Warning Threshold: 35°C</p>
+
+<label>Simulate Temperature (Demo)</label>
+
+<input type="range"
+id="temperatureSlider"
+min="15"
+max="50"
+step="0.5"
+value="27"
+style="width:100%;"
+oninput="updateTemperature(this.value)">
+
+<p style="font-size:12px;color:#777;">
+Sensor: LM35 | Currently in simulation mode
+</p>
+<button id="saveTemperatureButton"
+onclick="saveTemperatureReading()"
+style="background:#7048c5;color:white;">
+    💾 Save Temperature Reading
+</button>
+</div>
+<!-- END TEMPERATURE MONITORING -->
+
+<button onclick="show('products',4)">+ Scan More Products</button>
+<button class="success" onclick="monitorBudget()">Continue to Budget Check →</button>
+</section>
+
+<!-- MONITOR -->
+<section class="card hidden" id="monitor">
+<h2>📊 Intelligent Budget Monitoring</h2>
+<div id="monitorDetails"></div>
+<div id="monitorAlert"></div>
+<button onclick="show('products',4)">Add More Products</button>
+<button class="success" onclick="proceedToBill()">Generate Final Bill →</button>
+</section>
+
+<!-- EXCEEDED -->
+<section class="card hidden" id="exceeded">
+<h2>⚠️ Budget Exceeded!</h2>
+<div class="alert">Your shopping cart total has exceeded your selected budget.</div>
+<p>How would you like to continue?</p>
+<button onclick="editBudget()">✏️ Edit Budget</button>
+<button class="secondary" onclick="showCart()">🛒 Edit Shopping Cart</button>
+</section>
+
+<!-- EDIT BUDGET -->
+<section class="card hidden" id="editBudget">
+<h2>✏️ Edit Shopping Budget</h2>
+<p>Enter your new shopping budget.</p>
+<label>New Budget (₹)</label>
+<input type="number" id="newBudget" min="1">
+<div id="budgetError" class="alert hidden"></div>
+<button onclick="saveEditedBudget()">Save New Budget</button>
+<button class="secondary" onclick="monitorBudget()">Cancel</button>
+</section>
+
+<!-- QR PAYMENT SECTION -->
+<section class="card hidden" id="paymentSection">
+
+    <div style="text-align:center;">
+
+        <h2>💳 Secure Payment Demo</h2>
+
+        <p>Thank you for choosing SHOPPER'S CART!</p>
+
+        <p>Total Payable Amount</p>
+
+        <h1 id="paymentAmount"
+            style="color:#6945B5;font-size:40px;">
+            ₹0.00
+        </h1>
+
+        <div style="background:#f3efff;
+                    padding:25px;
+                    border-radius:15px;
+                    margin:20px auto;
+                    max-width:350px;">
+
+            <h3>Scan & Pay</h3>
+
+            <div id="paymentQR"
+                 style="display:flex;
+                        justify-content:center;
+                        margin:20px auto;">
+            </div>
+
+            <p><b>UPI Payment Demo</b></p>
+
+            <p>Google Pay | PhonePe | Paytm</p>
+
+        </div>
+
+        <p style="color:#b7791f;">
+            ⏳ Awaiting Demo Payment Confirmation
+        </p>
+
+        <p style="font-size:13px;color:gray;">
+            This is a college project demonstration.
+            No real money will be deducted.
+        </p>
+
+        <button class="success"
+                onclick="confirmPayment()">
+            ✓ Confirm Demo Payment
+        </button>
+
+        <button class="secondary"
+                onclick="cancelPayment()">
+            Cancel & Return to Cart
+        </button>
+
+    </div>
+
+</section>
+
+
+<!-- BILL -->
+<section class="card hidden" id="billSection">
+<div class="bill" id="billContent"></div>
+<div class="no-print">
+<button onclick="window.print()">🖨️ Print Bill</button>
+<button class="success" onclick="finishShopping()">Finish Shopping</button>
+</div>
+</section>
+
+<!-- THANK YOU -->
+<section class="card hidden" id="thankyou">
+<h2 style="text-align:center">💜 Thank You!</h2>
+<h3 style="text-align:center">Thank you for shopping with SHOPPER'S CART!</h3>
+<p style="text-align:center">We appreciate your visit. Have a wonderful day!</p>
+<button onclick="newShopping()">Start New Shopping</button>
+</section>
+
+</main>
+
+<footer>SHOPPER'S CART | Smart Shopping Project</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js">
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+
+// PRODUCT DATABASE
+const products = [
+{id:0,name:"Notebook",price:60},
+{id:1,name:"Blue Pen",price:10},
+{id:2,name:"Black Pen",price:10},
+{id:3,name:"Penpencil",price:20},
+{id:4,name:"15 cm Scale",price:15},
+{id:5,name:"Highlighter",price:35},
+{id:6,name:"File Folder",price:30},
+{id:7,name:"Sticky Notes",price:40},
+{id:8,name:"Marker Pen",price:25},
+{id:9,name:"Water Bottle",price:120}
+];
+
+// APPLICATION DATA
+let customer={name:"",phone:""};
+let budget=0;
+let cart={};
+let soundOn=true;
+let alert80=false;
+let alert100=false;
+let purchaseDate=null;
+let audioContext=null;
+
+// OTP DATA
+let confirmation=null;
+let requestedPhone="";
+let verifier=null;
+let busy=false;
+let auth=null;
+try {
+ firebase.initializeApp({
+apiKey: "AIzaSyBzF6C28Of0C96UcMqBy4S6-8NmCYQPFGs",
+ authDomain:"shoppers-cart-ca7af.firebaseapp.com",
+ projectId:"shoppers-cart-ca7af",
+ appId:"1:62734902845:web:e9601372a97ee76fe0ac54"
+ });
+ auth=firebase.auth();
+ const db = firebase.firestore();
+window.db = db;
+ // Fictional phone numbers only. Remove this setting before production use.
+ auth.settings.appVerificationDisabledForTesting=true;
+} catch(e) { console.error("Firebase initialization failed",e); }
+
+let verified=false;
+
+// NAVIGATION
+function show(id,step){
+document.querySelectorAll("main section").forEach(section=>section.classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+document.querySelectorAll(".step").forEach((element,index)=>{
+element.classList.toggle("active",index===step-1);
+});
+window.scrollTo({top:0,behavior:"smooth"});
+}
+
+// FIREBASE TEST OTP
+function otpStatus(text,ok=false){
+ const message=document.getElementById("otpMessage");
+ document.getElementById("otpArea").classList.remove("hidden");
+ message.className=ok?"good":"alert";
+ message.textContent=text;
+}
+function phoneValue(){return document.getElementById("customerPhone").value.replace(/\s/g,"");}
+function clearVerifier(){if(verifier){verifier.clear();verifier=null;}}
+async function generateOTP(){
+ if(busy)return;
+ const name=document.getElementById("customerName").value.trim();
+ const phone=phoneValue();
+ if(!name){alert("Please enter your name.");return;}
+ if(phone!=="+16505551234"){alert("Use the configured fictional test number +16505551234. Real SMS is disabled in this demo.");return;}
+ if(!auth){otpStatus("Firebase could not load. Check your internet connection and configuration.");return;}
+ busy=true;verified=false;confirmation=null;requestedPhone="";
+ document.getElementById("otpInput").value="";
+ otpStatus("Requesting Firebase test verification…",true);
+ try{
+  await auth.signOut();
+  clearVerifier();
+  verifier=new firebase.auth.RecaptchaVerifier("recaptcha-container",{size:"invisible"});
+  confirmation=await auth.signInWithPhoneNumber(phone,verifier);
+  requestedPhone=phone;
+  otpStatus("Test verification ready. Enter your configured Firebase test code.",true);
+ }catch(e){otpStatus("Firebase error: "+(e.code||e.message));}
+ finally{busy=false;clearVerifier();}
+}
+async function verifyOTP(){
+ if(busy)return;
+ const name=document.getElementById("customerName").value.trim();
+ const phone=phoneValue();
+ const code=document.getElementById("otpInput").value.trim();
+ if(!confirmation||phone!==requestedPhone||!name){otpStatus("Enter valid customer details and request a test OTP first.");return;}
+ if(!/^\d{6}$/.test(code)){otpStatus("Enter a valid six-digit code.");return;}
+ busy=true;
+ try{
+  const result=await confirmation.confirm(code);
+  if(result.user.phoneNumber!==phone||phoneValue()!==phone){await auth.signOut();confirmation=null;otpStatus("Phone number changed. Request a new test OTP.");return;}
+  await window.db.collection("customers")
+.doc(result.user.uid).set({
+    customerId: result.user.uid,
+    name: name,
+    phone: phone,
+    lastVerifiedAt: firebase.firestore.FieldValue.serverTimestamp()
+}, { merge: true });
+  verified=true;customer={name,phone};confirmation=null;
+  otpStatus("Firebase test verification successful!",true);
+  show("budget",3);
+ }catch(e){otpStatus("Verification failed: "+(e.code||e.message));}
+ finally{busy=false;}
+}
+
+// BUDGET
+function saveBudget(){
+
+if(!verified){
+alert("Please complete OTP verification first.");
+show("customer",2);
+return;
+}
+
+const amount=Number(document.getElementById("budgetInput").value);
+
+if(!amount||amount<=0){
+alert("Please enter a valid shopping budget.");
+return;
+}
+
+budget=amount;
+renderProducts();
+show("products",4);
+}
+
+// PRODUCTS
+function renderProducts(){
+
+document.getElementById("productList").innerHTML=products.map(product=>`
+<div class="product">
+<div><b>${product.name}</b><br><small>Price: ₹${product.price}</small></div>
+<button onclick="scanProduct(${product.id})">📡 Scan Product</button>
+</div>`).join("");
+}
+
+// RFID SCANNING
+function scanProduct(id){
+
+const product=products.find(p=>p.id===id);
+cart[id]=(cart[id]||0)+1;
+playBeep();
+renderCart();
+
+if(getTotal()>budget){
+show("exceeded",5);
+}else{
+alert(product.name+" scanned successfully!");
+}
+}
+
+// TOTAL
+function getTotal(){
+return products.reduce((sum,product)=>{
+return sum+product.price*(cart[product.id]||0);
+},0);
+}
+
+// CART
+function renderCart(){
+
+const items=products.filter(p=>cart[p.id]>0);
+const total=getTotal();
+
+if(items.length===0){
+document.getElementById("cartItems").innerHTML="<p>Your shopping cart is empty. Scan some products!</p>";
+}else{
+document.getElementById("cartItems").innerHTML=items.map(product=>`
+<div class="cartrow">
+<div><b>${product.name}</b><br>₹${product.price} × ${cart[product.id]} = ₹${product.price*cart[product.id]}</div>
+<div>
+<button class="secondary" onclick="changeQty(${product.id},-1)">−</button>
+${cart[product.id]}
+<button onclick="changeQty(${product.id},1)">+</button>
+</div>
+</div>`).join("");
+}
+
+document.getElementById("cartTotal").textContent="Total: ₹"+total;
+document.getElementById("cartBudgetStatus").textContent="Budget: ₹"+budget+" | Remaining: ₹"+(budget-total);
+checkBudgetAlert();
+}
+
+// CHANGE QUANTITY
+function changeQty(id,change){
+
+cart[id]=Math.max(0,(cart[id]||0)+change);
+
+if(cart[id]===0) delete cart[id];
+
+renderCart();
+
+if(getTotal()>budget) show("exceeded",5);
+}
+
+// SOUND
+function playBeep(){
+
+if(!soundOn)return;
+
+try{
+const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+if(!AudioContextClass)return;
+if(!audioContext)audioContext=new AudioContextClass();
+if(audioContext.state==="suspended")audioContext.resume();
+
+const oscillator=audioContext.createOscillator();
+const gain=audioContext.createGain();
+oscillator.connect(gain);
+gain.connect(audioContext.destination);
+oscillator.frequency.value=850;
+gain.gain.value=0.12;
+oscillator.start();
+oscillator.stop(audioContext.currentTime+0.2);
+}catch(error){}
+}
+
+function toggleSound(){
+soundOn=!soundOn;
+document.getElementById("soundButton").textContent=soundOn?"🔊 Sound ON":"🔇 Sound OFF";
+if(soundOn)playBeep();
+}
+
+// BUDGET ALERTS
+function checkBudgetAlert(){
+
+const total=getTotal();
+if(budget<=0)return;
+
+if(total>=budget*0.8&&total<=budget&&!alert80){
+alert80=true;
+playBeep();
+alert("⚠️ Budget Warning! You have used 80% of your shopping budget.");
+}
+
+if(total>budget&&!alert100){
+alert100=true;
+playBeep();
+alert("🚨 Shopping budget exceeded!");
+}
+
+if(total<budget*0.8)alert80=false;
+if(total<=budget)alert100=false;
+}
+
+// CART NAVIGATION
+function showCart(){
+renderCart();
+show("cart",5);
+}
+
+// BUDGET MONITOR
+function monitorBudget(){
+
+const total=getTotal();
+
+if(total===0){
+alert("Please scan at least one product.");
+show("products",4);
+return;
+}
+
+if(total>budget){
+show("exceeded",5);
+return;
+}
+
+document.getElementById("monitorDetails").innerHTML=`
+<p>Shopping Budget: ₹${budget}</p>
+<p>Current Cart Total: ₹${total}</p>
+<p>Remaining Amount: ₹${budget-total}</p>
+<p>Budget Used: ${((total/budget)*100).toFixed(1)}%</p>`;
+
+document.getElementById("monitorAlert").innerHTML=total>=budget*0.8?
+'<div class="notice">⚠️ Warning! You have used 80% or more of your budget.</div>':
+'<div class="good">✅ Great! Your shopping is within budget.</div>';
+
+show("monitor",5);
+}
+
+// EDIT BUDGET
+function editBudget(){
+document.getElementById("newBudget").value=budget;
+document.getElementById("budgetError").classList.add("hidden");
+show("editBudget",5);
+}
+
+function saveEditedBudget(){
+
+const newAmount=Number(document.getElementById("newBudget").value);
+const total=getTotal();
+const error=document.getElementById("budgetError");
+
+if(!newAmount||newAmount<=0){
+error.textContent="Please enter a valid budget.";
+error.classList.remove("hidden");
+return;
+}
+
+if(newAmount<total){
+error.textContent="Your new budget must be at least ₹"+total+", which is your current cart total.";
+error.classList.remove("hidden");
+return;
+}
+
+budget=newAmount;
+alert80=false;
+alert100=false;
+monitorBudget();
+}
+
+// BILL
+
+function proceedToBill(){
+
+    if(getTotal()===0){
+        alert("Your shopping cart is empty.");
+        return;
+    }
+
+    if(getTotal()>budget){
+        show("exceeded",5);
+        return;
+    }
+
+    document.getElementById("paymentAmount").textContent =
+        "₹" + getTotal().toFixed(2);
+const qrContainer = document.getElementById("paymentQR");
+
+qrContainer.innerHTML = "";
+
+new QRCode(qrContainer, {
+    text: "SHOPPER'S CART | DEMO PAYMENT | INR " + getTotal().toFixed(2),
+    width: 180,
+    height: 180
+});
+    show("paymentSection",6);
+}
+
+// DEMO PAYMENT CONFIRMATION
+
+function confirmPayment() {
+
+    if (!verified || getTotal() <= 0 || getTotal() > budget) {
+        alert("Please check your cart and budget.");
+        return;
+    }
+
+    purchaseDate = new Date();
+
+    alert("Demo Payment Successful!");
+
+    generateBill();
+
+    show("billSection", 6);
+}
+// CANCEL DEMO PAYMENT
+
+function cancelPayment() {
+
+    purchaseDate = null;
+
+    show("cart", 5);
+}
+function escapeHTML(value){
+return String(value).replace(/[&<>"']/g,character=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[character]));
+}
+
+function generateBill(){
+
+const items=products.filter(p=>cart[p.id]>0);
+const date=purchaseDate.toLocaleDateString("en-IN");
+const time=purchaseDate.toLocaleTimeString("en-IN");
+
+document.getElementById("billContent").innerHTML=`
+<h2>🛒 SHOPPER'S CART</h2>
+<p style="text-align:center"><b>PURCHASE BILL</b></p>
+<hr>
+<p><b>Customer Name:</b> ${escapeHTML(customer.name)}</p>
+<p><b>Contact Number:</b> ${escapeHTML(customer.phone)}</p>
+<p><b>Purchase Date:</b> ${date}</p>
+<p><b>Purchase Time:</b> ${time}</p>
+<hr>
+<table>
+<thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead>
+<tbody>
+${items.map(product=>`
+<tr>
+<td>${escapeHTML(product.name)}</td>
+<td>${cart[product.id]}</td>
+<td>₹${product.price}</td>
+<td>₹${product.price*cart[product.id]}</td>
+</tr>`).join("")}
+</tbody>
+</table>
+<h3 style="text-align:right">Total Amount: ₹${getTotal()}</h3>
+<hr>
+<p style="text-align:center"><b>Thank you for shopping with SHOPPER'S CART!</b></p>
+<p style="text-align:center">Visit Again 💜</p>`;
+}
+
+// FINISH
+let savingPurchase = false;
+
+async function finishShopping(){
+
+    if(savingPurchase) return;
+
+    if(!verified || !auth.currentUser || !purchaseDate){
+        alert("Please complete customer verification and billing.");
+        return;
+    }
+
+    const user = auth.currentUser;
+
+    const purchasedItems = products
+    .filter(p => cart[p.id] > 0)
+    .map(p => ({
+        productName: p.name,
+        quantity: cart[p.id],
+        price: p.price,
+        amount: p.price * cart[p.id]
+    }));
+
+    if(purchasedItems.length === 0){
+        alert("Your shopping cart is empty.");
+        return;
+    }
+
+    savingPurchase = true;
+
+    try{
+
+        const purchaseId = String(purchaseDate.getTime());
+
+        await window.db.collection("customers")
+        .doc(user.uid)
+        .collection("purchases")
+        .doc(purchaseId)
+        .set({
+            purchaseId: purchaseId,
+            customerId: user.uid,
+            customerName: customer.name,
+            phone: customer.phone,
+            items: purchasedItems,
+            shoppingBudget: budget,
+            paymentMethod: "QR Code Demo",
+paymentStatus: "DEMO_SUCCESS",
+paymentMode: "Simulation",
+            totalAmount: getTotal(),
+            remainingBudget: budget - getTotal(),
+            purchaseDate: purchaseDate,
+            savedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+
+        alert("Purchase saved successfully!");
+        show("thankyou",6);
+
+    }catch(error){
+
+        console.error(error);
+        alert("Could not save purchase. Please check your connection and try again.");
+
+    }finally{
+
+        savingPurchase = false;
+
+    }
+}
+
+// NEW SHOPPING
+async function newShopping(){
+if(auth){try{await auth.signOut();}catch(e){alert("Could not sign out. Please try again.");return;}}
+
+customer={name:"",phone:""};
+budget=0;
+cart={};
+alert80=false;
+alert100=false;
+purchaseDate=null;
+
+confirmation=null;
+requestedPhone="";
+clearVerifier();
+verified=false;
+
+document.getElementById("customerName").value="";
+document.getElementById("customerPhone").value="";
+document.getElementById("budgetInput").value="";
+document.getElementById("newBudget").value="";
+document.getElementById("otpInput").value="";
+document.getElementById("otpArea").classList.add("hidden");
+document.getElementById("otpMessage").innerHTML="";
+document.getElementById("otpMessage").className="";
+
+show("welcome",1);
+}
+
+// INITIALIZE
+renderProducts();
+
+// SMART TEMPERATURE MONITORING
+
+let currentTemperature = 27;
+let temperatureAlertActive = false;
+
+function updateTemperature(value) {
+
+    currentTemperature = Number(value);
+
+    const display =
+        document.getElementById("cartTemperature");
+
+    const status =
+        document.getElementById("temperatureStatus");
+
+    display.textContent =
+        currentTemperature.toFixed(1) + "°C";
+
+    if (currentTemperature >= 35) {
+
+        display.style.color = "#c0392b";
+        status.style.color = "#c0392b";
+
+        status.textContent =
+            "⚠ High temperature detected!";
+
+        if (!temperatureAlertActive) {
+            temperatureAlertActive = true;
+            playTemperatureAlert();
+        }
+
+    } else {
+
+        display.style.color = "#7048c5";
+        status.style.color = "green";
+
+        status.textContent =
+            "✓ Below warning threshold";
+
+        temperatureAlertActive = false;
+    }
+}
+
+function playTemperatureAlert() {
+
+    if (!soundOn) return;
+
+    try {
+
+        const context = new (
+            window.AudioContext ||
+            window.webkitAudioContext
+        )();
+
+        context.resume().then(() => {
+
+            const oscillator =
+                context.createOscillator();
+
+            const gain = context.createGain();
+
+            oscillator.type = "square";
+            oscillator.frequency.value = 850;
+
+            gain.gain.value = 0.08;
+
+            oscillator.connect(gain);
+            gain.connect(context.destination);
+
+            oscillator.start();
+            oscillator.stop(context.currentTime + 0.5);
+
+            oscillator.onended = () => context.close();
+
+        }).catch(() => context.close());
+
+    } catch (error) {
+        console.log("Temperature sound unavailable");
+    }
+}
+
+// FIREBASE TEMPERATURE STORAGE
+
+let savingTemperature = false;
+
+async function saveTemperatureReading() {
+
+    if (savingTemperature) return;
+
+    const user = firebase.auth().currentUser;
+
+    if (!user || !verified) {
+        alert("Please verify your customer account first.");
+        return;
+    }
+
+    savingTemperature = true;
+
+    const button =
+        document.getElementById("saveTemperatureButton");
+
+    if (button) button.disabled = true;
+
+    try {
+
+        await window.db.collection("temperatureReadings").add({
+
+            customerId: user.uid,
+
+            cartId: "CART-001",
+
+            temperature: currentTemperature,
+
+            threshold: 35,
+
+            status: currentTemperature >= 35
+                ? "HIGH" : "NORMAL",
+
+            sensor: "LM35",
+
+            mode: "SIMULATION",
+
+            recordedAt:
+                firebase.firestore.FieldValue.serverTimestamp()
+
+        });
+
+        alert("Temperature reading saved successfully!");
+
+    } catch (error) {
+
+        console.error("Temperature storage error:", error);
+
+        alert("Unable to save temperature: " + error.message);
+
+    } finally {
+
+        savingTemperature = false;
+
+        if (button) button.disabled = false;
+    }
+}
+
+</script>
+</body>
+</html>
